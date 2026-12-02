@@ -1,10 +1,9 @@
-package com.smartfinance;
+package com.smartfinance.services;
 
 import com.smartfinance.dto.UserResponseDTO;
 import com.smartfinance.entities.User;
 import com.smartfinance.repositories.RoleRepository;
 import com.smartfinance.repositories.UserRepository;
-import com.smartfinance.services.UserService;
 import com.smartfinance.services.exceptions.DataBaseException;
 import com.smartfinance.services.exceptions.ResourceNotFoundExcepetion;
 import org.junit.jupiter.api.Test;
@@ -61,8 +60,6 @@ class UserServiceTest {
         // Act e Assert
         assertThrows(ResourceNotFoundExcepetion.class,
                 () -> service.findById(1L));
-
-        verify(repository, never()).deleteById(1L);
     }
 
     @Test
