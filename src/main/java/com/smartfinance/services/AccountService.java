@@ -2,6 +2,7 @@ package com.smartfinance.services;
 
 import com.smartfinance.dto.AccountRequestDTO;
 import com.smartfinance.dto.AccountResponseDTO;
+import com.smartfinance.dto.AccountUpdateDTO;
 import com.smartfinance.dto.UserResponseDTO;
 import com.smartfinance.entities.Account;
 import com.smartfinance.entities.User;
@@ -66,13 +67,13 @@ public class AccountService {
     }
 
     @Transactional
-    public AccountResponseDTO update(Long id, AccountRequestDTO dto)  {
+    public AccountResponseDTO update(Long id, AccountUpdateDTO dto)  {
         User user = userService.authenticated();
         Account entity = findEntityById(id);
         if(!entity.getUser().getId().equals(user.getId())) {
             throw new AccessDeniedException("You don't have permission to modify this account");
         }
-        updateData(entity, dto, user);
+        updateData(entity, dto);
         return new AccountResponseDTO(repository.save(entity));
     }
 
@@ -86,9 +87,8 @@ public class AccountService {
                 .orElseThrow(() -> new ResourceNotFoundExcepetion(userId));
     }
 
-    private void updateData(Account entity, AccountRequestDTO dto, User user) {
+    private void updateData(Account entity, AccountUpdateDTO dto) {
         entity.setBank(dto.bank());
-        entity.setBalance(dto.balance());
         entity.setAccountType(dto.accountType());
     }
 }

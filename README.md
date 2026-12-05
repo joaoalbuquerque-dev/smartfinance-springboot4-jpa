@@ -133,6 +133,8 @@ A API disponibiliza endpoints REST para o gerenciamento dos recursos financeiros
 | PUT | `/accounts/{id}` | Atualiza uma conta |
 | DELETE | `/accounts/{id}` | Exclui uma conta |
 
+Na atualização (`PUT`), envie `bank` e `accountType`. O saldo não é alterado por esse endpoint; ele é atualizado pelas movimentações e pagamentos.
+
 ### Categorias — `/categories`
 
 | Método HTTP | Endpoint | Descrição |

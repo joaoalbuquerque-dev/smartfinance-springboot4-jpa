@@ -2,6 +2,7 @@ package com.smartfinance.controllers;
 
 import com.smartfinance.dto.AccountRequestDTO;
 import com.smartfinance.dto.AccountResponseDTO;
+import com.smartfinance.dto.AccountUpdateDTO;
 import com.smartfinance.dto.UserResponseDTO;
 import com.smartfinance.entities.Account;
 import com.smartfinance.services.AccountService;
@@ -56,7 +57,7 @@ public class AccountResource {
 
     @PreAuthorize("hasRole('USER')")
     @PutMapping(value = "/{id}")
-    public ResponseEntity<AccountResponseDTO> update(@PathVariable Long id, @Valid @RequestBody AccountRequestDTO dto) {
+    public ResponseEntity<AccountResponseDTO> update(@PathVariable Long id, @Valid @RequestBody AccountUpdateDTO dto) {
         return ResponseEntity.ok().body(service.update(id, dto));
     }
 }
