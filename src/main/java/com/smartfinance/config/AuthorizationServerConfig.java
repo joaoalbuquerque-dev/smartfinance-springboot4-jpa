@@ -37,6 +37,9 @@ import org.springframework.security.oauth2.server.authorization.settings.OAuth2T
 import org.springframework.security.oauth2.server.authorization.settings.TokenSettings;
 import org.springframework.security.oauth2.server.authorization.token.*;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
 
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -69,6 +72,9 @@ public class AuthorizationServerConfig {
 	public SecurityFilterChain asSecurityFilterChain(HttpSecurity http) throws Exception {
 
 		http.securityMatcher("/oauth2/**", "/.well-known/**").with(new OAuth2AuthorizationServerConfigurer(), Customizer.withDefaults());
+		http.authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated());
+		http.exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/login")));
+		http.cors(Customizer.withDefaults());
 
 		// @formatter:off
 		http.getConfigurer(OAuth2AuthorizationServerConfigurer.class)
@@ -108,7 +114,17 @@ public class AuthorizationServerConfig {
 			.build();
 		// @formatter:on
 
-		return new InMemoryRegisteredClientRepository(registeredClient);
+		RegisteredClient angularClient = RegisteredClient.withId("smartfinance-angular")
+			.clientId("smartfinance-angular")
+			.clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
+			.authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+			.redirectUri("http://localhost:4200/auth/callback")
+			.scope("read")
+			.scope("write")
+			.clientSettings(ClientSettings.builder().requireProofKey(true).build())
+			.tokenSettings(tokenSettings())
+			.build();
+		return new InMemoryRegisteredClientRepository(registeredClient, angularClient);
 	}
 
 	@Bean
@@ -143,15 +159,19 @@ public class AuthorizationServerConfig {
 	@Bean
 	public OAuth2TokenCustomizer<JwtEncodingContext> tokenCustomizer() {
 		return context -> {
-			OAuth2ClientAuthenticationToken principal = context.getPrincipal();
-			CustomUserAuthorities user = (CustomUserAuthorities) principal.getDetails();
-			List<String> authorities = user.getAuthorities().stream().map(x -> x.getAuthority()).toList();
 			if (context.getTokenType().getValue().equals("access_token")) {
-				// @formatter:off
-				context.getClaims()
-					.claim("authorities", authorities)
-					.claim("username", user.getUsername());
-				// @formatter:on
+				Authentication principal = context.getPrincipal();
+				String username;
+				List<String> authorities;
+				if (principal instanceof OAuth2ClientAuthenticationToken client && client.getDetails() instanceof CustomUserAuthorities user) {
+					username = user.getUsername();
+					authorities = user.getAuthorities().stream().map(x -> x.getAuthority()).toList();
+				} else {
+					UserDetails user = userDetailsService.loadUserByUsername(principal.getName());
+					username = user.getUsername();
+					authorities = user.getAuthorities().stream().map(x -> x.getAuthority()).toList();
+				}
+				context.getClaims().claim("authorities", authorities).claim("username", username);
 			}
 		};
 	}

@@ -43,6 +43,16 @@ public class ResourceServerConfig {
 
 	@Bean
 	@Order(3)
+	public SecurityFilterChain loginSecurityFilterChain(HttpSecurity http) throws Exception {
+		http.securityMatcher("/login", "/logout", "/default-ui.css");
+		http.authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll());
+		http.formLogin(form -> form.defaultSuccessUrl("http://localhost:4200/"));
+		http.logout(logout -> logout.logoutSuccessUrl("http://localhost:4200/"));
+		return http.build();
+	}
+
+	@Bean
+	@Order(4)
 	public SecurityFilterChain rsSecurityFilterChain(HttpSecurity http) throws Exception {
 		http.csrf(csrf -> csrf.disable());
 		http.authorizeHttpRequests(authorize -> authorize.requestMatchers(HttpMethod.POST, "/users").permitAll().anyRequest().authenticated());
