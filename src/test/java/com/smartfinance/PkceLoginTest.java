@@ -95,6 +95,13 @@ class PkceLoginTest {
         Matcher accountId = Pattern.compile("\"id\"\\s*:\\s*(\\d+)").matcher(account.body());
         assertTrue(accountId.find());
         String id = accountId.group(1);
+        assertEquals(422, authorizedRequest("POST", "/accounts", bearer,
+                "{\"bank\":\"Invalid\",\"balance\":-1,\"accountType\":\"CHECKING\"}").statusCode());
+        HttpResponse<String> accountUpdate = authorizedRequest("PUT", "/accounts/" + id, bearer,
+                "{\"bank\":\"Updated bank\",\"accountType\":\"SAVINGS\"}");
+        assertEquals(200, accountUpdate.statusCode(), accountUpdate.body());
+        assertTrue(accountUpdate.body().contains("Updated bank"));
+        assertDecimal("100.00", get("/accounts/" + id, bearer).body(), "balance");
         String movementBody = "{\"description\":\"Test\",\"amount\":25,\"transactionDate\":\"2026-01-10T12:00:00Z\","
                 + "\"transactionType\":\"EXPENSE\",\"accountId\":" + id
                 + ",\"categories\":[{\"categoryId\":1,\"amount\":25}],\"installments\":[]}";
