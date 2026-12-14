@@ -1,6 +1,8 @@
 package com.smartfinance.services;
 
 import com.smartfinance.dto.UserResponseDTO;
+import com.smartfinance.dto.PasswordChangeRequestDTO;
+import com.smartfinance.dto.UserUpdateRequestDTO;
 import com.smartfinance.entities.User;
 import com.smartfinance.repositories.RoleRepository;
 import com.smartfinance.repositories.UserRepository;
@@ -13,11 +15,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,6 +35,43 @@ class UserServiceTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private RoleRepository roleRepository;
+
+    @Test
+    void changesPasswordOnlyAfterCheckingTheCurrentPassword() {
+        UserService authenticatedService = spy(service);
+        User user = new User(1L, "Ana", "ana@example.com", "old-hash");
+        doReturn(user).when(authenticatedService).authenticated();
+        when(passwordEncoder.matches("old-password", "old-hash")).thenReturn(true);
+        when(passwordEncoder.encode("new-password")).thenReturn("new-hash");
+
+        authenticatedService.changePassword(new PasswordChangeRequestDTO("old-password", "new-password"));
+
+        assertEquals("new-hash", user.getPassword());
+        verify(repository).save(user);
+    }
+
+    @Test
+    void rejectsIncorrectCurrentPasswordAndKeepsExistingHash() {
+        UserService authenticatedService = spy(service);
+        User user = new User(1L, "Ana", "ana@example.com", "old-hash");
+        doReturn(user).when(authenticatedService).authenticated();
+        when(passwordEncoder.matches("wrong", "old-hash")).thenReturn(false);
+
+        assertThrows(ResponseStatusException.class, () -> authenticatedService.changePassword(new PasswordChangeRequestDTO("wrong", "new-password")));
+        assertEquals("old-hash", user.getPassword());
+        verify(repository, never()).save(any());
+        verify(passwordEncoder, never()).encode(any());
+    }
+
+    @Test
+    void profileUpdateCannotBypassPasswordVerification() {
+        UserService authenticatedService = spy(service);
+        User user = new User(1L, "Ana", "ana@example.com", "old-hash");
+        doReturn(user).when(authenticatedService).authenticated();
+        assertThrows(ResponseStatusException.class, () -> authenticatedService.updateMe(new UserUpdateRequestDTO("Ana", "new-password")));
+        assertEquals("old-hash", user.getPassword());
+        verify(repository, never()).save(any());
+    }
 
     @Test
     void shouldReturnUserWhenIdExists() {

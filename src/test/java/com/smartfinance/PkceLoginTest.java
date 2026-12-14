@@ -89,6 +89,16 @@ class PkceLoginTest {
         assertEquals("[]", movements.body());
 
         String bearer = accessToken.group(1);
+        assertEquals(400, authorizedRequest("PUT", "/users/me", bearer,
+                "{\"name\":\"PKCE test\",\"password\":\"bypass-password\"}").statusCode());
+        assertEquals(400, authorizedRequest("PUT", "/users/me/password", bearer,
+                "{\"currentPassword\":\"wrong-password\",\"newPassword\":\"new-password\"}").statusCode());
+        assertEquals(204, authorizedRequest("PUT", "/users/me/password", bearer,
+                "{\"currentPassword\":\"password123\",\"newPassword\":\"new-password\"}").statusCode());
+        assertEquals(400, authorizedRequest("PUT", "/users/me/password", bearer,
+                "{\"currentPassword\":\"password123\",\"newPassword\":\"other-password\"}").statusCode());
+        assertEquals(204, authorizedRequest("PUT", "/users/me/password", bearer,
+                "{\"currentPassword\":\"new-password\",\"newPassword\":\"other-password\"}").statusCode());
         HttpResponse<String> account = authorizedRequest("POST", "/accounts", bearer,
                 "{\"bank\":\"Test bank\",\"balance\":100,\"accountType\":\"CHECKING\"}");
         assertEquals(201, account.statusCode(), account.body());

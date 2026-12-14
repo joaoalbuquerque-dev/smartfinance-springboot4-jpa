@@ -3,6 +3,7 @@ package com.smartfinance.services;
 import com.smartfinance.dto.UserCreateRequestDTO;
 import com.smartfinance.dto.UserResponseDTO;
 import com.smartfinance.dto.UserUpdateRequestDTO;
+import com.smartfinance.dto.PasswordChangeRequestDTO;
 import com.smartfinance.entities.Role;
 import com.smartfinance.entities.User;
 import com.smartfinance.projections.UserDetailsProjection;
@@ -20,6 +21,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -123,7 +126,20 @@ public class UserService implements UserDetailsService {
     @Transactional
     public UserResponseDTO updateMe(UserUpdateRequestDTO dto) {
         User user = authenticated();
-        updateData(user, dto);
+        if (dto.password() != null && !dto.password().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use the password change endpoint");
+        }
+        user.setName(dto.name());
         return new UserResponseDTO(repository.save(user));
+    }
+
+    @Transactional
+    public void changePassword(PasswordChangeRequestDTO dto) {
+        User user = authenticated();
+        if (!passwordEncoder.matches(dto.currentPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
+        }
+        user.setPassword(passwordEncoder.encode(dto.newPassword()));
+        repository.save(user);
     }
 }

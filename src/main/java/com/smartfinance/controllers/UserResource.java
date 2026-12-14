@@ -3,6 +3,7 @@ package com.smartfinance.controllers;
 import com.smartfinance.dto.UserCreateRequestDTO;
 import com.smartfinance.dto.UserResponseDTO;
 import com.smartfinance.dto.UserUpdateRequestDTO;
+import com.smartfinance.dto.PasswordChangeRequestDTO;
 import com.smartfinance.services.UserService;
 import jakarta.validation.Valid;
 import jakarta.validation.groups.Default;
@@ -67,5 +68,12 @@ public class UserResource {
     @PutMapping("/me")
     public ResponseEntity<UserResponseDTO> updateMe(@Valid @RequestBody UserUpdateRequestDTO dto) {
         return ResponseEntity.ok(service.updateMe(dto));
+    }
+
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    @PutMapping("/me/password")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody PasswordChangeRequestDTO dto) {
+        service.changePassword(dto);
+        return ResponseEntity.noContent().build();
     }
 }
