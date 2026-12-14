@@ -5,6 +5,7 @@ import com.smartfinance.entities.enums.AccountType;
 import jakarta.persistence.*;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -17,7 +18,8 @@ public class Account implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String bank;
-    private Double balance;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal balance;
 
     private Integer accountType;
 
@@ -32,7 +34,7 @@ public class Account implements Serializable {
     public Account() {
     }
 
-    public Account(Long id, String bank, Double balance, AccountType accountType, User user) {
+    public Account(Long id, String bank, BigDecimal balance, AccountType accountType, User user) {
         this.id = id;
         this.bank = bank;
         this.balance = balance;
@@ -56,11 +58,11 @@ public class Account implements Serializable {
         this.bank = bank;
     }
 
-    public Double getBalance() {
+    public BigDecimal getBalance() {
         return balance;
     }
 
-    public void setBalance(Double balance) {
+    public void setBalance(BigDecimal balance) {
         this.balance = balance;
     }
 

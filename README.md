@@ -50,6 +50,8 @@ Além do gerenciamento financeiro, o projeto busca aplicar conceitos importantes
 
 Atualmente, o ambiente de testes utiliza o banco de dados H2 em memória. Os dados armazenados nesse banco são temporários e podem ser perdidos quando a aplicação é reiniciada.
 
+Os valores monetários usam `BigDecimal` e colunas decimais com precisão 19 e escala 2. A API aceita no máximo duas casas decimais; valores mais precisos são rejeitados, não arredondados automaticamente. Ao dividir uma movimentação, os centavos restantes são distribuídos nas últimas parcelas, com diferença máxima de um centavo entre elas. Uma parcela deve ter pelo menos R$ 0,01.
+
 ## ✨ Funcionalidades
 
 ### 👤 Gerenciamento de usuários

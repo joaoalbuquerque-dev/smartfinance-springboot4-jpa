@@ -64,9 +64,9 @@ public class PaymentService {
 
                 Account account = installment.getMovement().getAccount();
                 if (installment.getMovement().getTransactionType() == TransactionType.EXPENSE) {
-                        account.setBalance(account.getBalance() - installment.getAmount());
+                        account.setBalance(account.getBalance().subtract(installment.getAmount()));
                 } else if (installment.getMovement().getTransactionType() == TransactionType.INCOME) {
-                    account.setBalance(account.getBalance() + installment.getAmount());
+                    account.setBalance(account.getBalance().add(installment.getAmount()));
                 }
                 accountRepository.save(account);
                 installment.setStatus(InstallmentStatus.PAID);
@@ -95,9 +95,9 @@ public class PaymentService {
         Account account = movement.getAccount();
         if (installment.getStatus() == InstallmentStatus.PAID) {
             if (movement.getTransactionType() == TransactionType.EXPENSE) {
-                account.setBalance(account.getBalance() + installment.getAmount());
+                account.setBalance(account.getBalance().add(installment.getAmount()));
             } else if (movement.getTransactionType() == TransactionType.INCOME) {
-                account.setBalance(account.getBalance() - installment.getAmount());
+                account.setBalance(account.getBalance().subtract(installment.getAmount()));
             }
         }
         accountRepository.save(account);

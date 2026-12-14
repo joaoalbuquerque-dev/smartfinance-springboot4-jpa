@@ -4,10 +4,12 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.smartfinance.entities.pk.MovementCategoryPK;
 import jakarta.persistence.EmbeddedId;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.Objects;
 
 @Entity
@@ -17,12 +19,13 @@ public class MovementCategory implements Serializable {
     @EmbeddedId
     private MovementCategoryPK id;
 
-    private Double amount;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal amount;
 
     public MovementCategory() {
     }
 
-    public MovementCategory(Movement movement, Category category, Double amount) {
+    public MovementCategory(Movement movement, Category category, BigDecimal amount) {
         this.id = new MovementCategoryPK();
         this.id.setMovement(movement);
         this.id.setCategory(category);
@@ -45,11 +48,11 @@ public class MovementCategory implements Serializable {
         id.setCategory(category);
     }
 
-    public Double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 
-    public void setAmount(Double amount) {
+    public void setAmount(BigDecimal amount) {
         this.amount = amount;
     }
 

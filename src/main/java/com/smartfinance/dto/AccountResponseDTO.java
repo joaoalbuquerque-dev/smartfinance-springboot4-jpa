@@ -2,8 +2,9 @@ package com.smartfinance.dto;
 
 import com.smartfinance.entities.Account;
 import com.smartfinance.entities.enums.AccountType;
+import java.math.BigDecimal;
 
-public record AccountResponseDTO(Long id, String bank, Double balance,
+public record AccountResponseDTO(Long id, String bank, BigDecimal balance,
                                  AccountType accountType, String userName) {
 
     public AccountResponseDTO(Account account) {

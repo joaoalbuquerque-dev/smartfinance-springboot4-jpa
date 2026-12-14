@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
+import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,7 +31,7 @@ class AccountServiceTest {
     @Test
     void updatingAccountKeepsExistingBalance() {
         User user = new User(1L, "Alex", "alex@example.com", "password");
-        Account account = new Account(1L, "Old bank", 150.0, AccountType.CHECKING, user);
+        Account account = new Account(1L, "Old bank", new BigDecimal("150.00"), AccountType.CHECKING, user);
         when(userService.authenticated()).thenReturn(user);
         when(repository.findById(1L)).thenReturn(Optional.of(account));
         when(repository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -39,6 +40,6 @@ class AccountServiceTest {
 
         assertEquals("New bank", result.bank());
         assertEquals(AccountType.SAVINGS, result.accountType());
-        assertEquals(150.0, result.balance());
+        assertEquals(new BigDecimal("150.00"), result.balance());
     }
 }

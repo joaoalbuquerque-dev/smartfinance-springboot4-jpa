@@ -5,6 +5,7 @@ import com.smartfinance.entities.enums.InstallmentStatus;
 import jakarta.persistence.*;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Objects;
 
@@ -16,7 +17,8 @@ public class Installment implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Integer number;
-    private Double amount;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal amount;
     private LocalDate dueDate;
 
     @Enumerated(EnumType.STRING)
@@ -33,7 +35,7 @@ public class Installment implements Serializable {
     public Installment() {
     }
 
-    public Installment(Long id, Integer number, Double amount, LocalDate dueDate,  InstallmentStatus status, Movement movement) {
+    public Installment(Long id, Integer number, BigDecimal amount, LocalDate dueDate,  InstallmentStatus status, Movement movement) {
         this.id = id;
         this.number = number;
         this.amount = amount;
@@ -58,11 +60,11 @@ public class Installment implements Serializable {
         this.number = number;
     }
 
-    public Double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 
-    public void setAmount(Double amount) {
+    public void setAmount(BigDecimal amount) {
         this.amount = amount;
     }
 

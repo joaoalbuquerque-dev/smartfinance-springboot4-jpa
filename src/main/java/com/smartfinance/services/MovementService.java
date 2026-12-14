@@ -13,11 +13,11 @@ import com.smartfinance.repositories.MovementCategoryRepository;
 import com.smartfinance.repositories.MovementRepository;
 import com.smartfinance.services.exceptions.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -65,10 +65,10 @@ public class MovementService {
         if (obj.getInstallments().isEmpty()) {
 
             if (obj.getTransactionType() == TransactionType.EXPENSE) {
-                account.setBalance(account.getBalance() - obj.getAmount());
+                account.setBalance(account.getBalance().subtract(obj.getAmount()));
             }
             else if (obj.getTransactionType() == TransactionType.INCOME) {
-                account.setBalance(account.getBalance() + obj.getAmount());
+                account.setBalance(account.getBalance().add(obj.getAmount()));
             }
         }
         repository.save(obj);
@@ -115,7 +115,7 @@ public class MovementService {
 
         boolean wasInstallmentMovement = !entity.getInstallments().isEmpty();
         TransactionType oldType = entity.getTransactionType();
-        double oldAmount = entity.getAmount();
+        BigDecimal oldAmount = entity.getAmount();
 
         prepareAndValidateInstallments(obj);
         boolean isInstallmentMovement = !obj.getInstallments().isEmpty();
@@ -282,29 +282,29 @@ public class MovementService {
         }
     }
 
-    private void reverseBalance(Account account, TransactionType transactionType, double amount) {
+    private void reverseBalance(Account account, TransactionType transactionType, BigDecimal amount) {
         if (transactionType == TransactionType.EXPENSE) {
-            account.setBalance(account.getBalance() + amount);
+            account.setBalance(account.getBalance().add(amount));
         } else if (transactionType == TransactionType.INCOME) {
-            account.setBalance(account.getBalance() - amount);
+            account.setBalance(account.getBalance().subtract(amount));
         }
     }
 
-    private void applyBalance(Account account, TransactionType transactionType, double amount) {
+    private void applyBalance(Account account, TransactionType transactionType, BigDecimal amount) {
         if (transactionType == TransactionType.EXPENSE) {
-            account.setBalance(account.getBalance() - amount);
+            account.setBalance(account.getBalance().subtract(amount));
         } else if (transactionType == TransactionType.INCOME) {
-            account.setBalance(account.getBalance() + amount);
+            account.setBalance(account.getBalance().add(amount));
         }
     }
 
     private void validateAmountCategories(Movement obj) {
-        double totalCategories = 0.0;
+        BigDecimal totalCategories = BigDecimal.ZERO;
 
         for (MovementCategory mc : obj.getMovementCategories()) {
-            totalCategories += mc.getAmount();
+            totalCategories = totalCategories.add(mc.getAmount());
         }
-        if(totalCategories != obj.getAmount()) {
+        if (totalCategories.compareTo(obj.getAmount()) != 0) {
             throw new InvalidAmountException("The amounts don't match.");
         }
      }
@@ -314,11 +314,11 @@ public class MovementService {
         if (obj.getInstallments().isEmpty()) {
             return;
         }
-        double totalAmountInstallments = 0.0;
+        BigDecimal totalAmountInstallments = BigDecimal.ZERO;
         Set<Integer> numbers = new HashSet<>();
 
         for (Installment installment : obj.getInstallments()) {
-            if (installment.getAmount() <= 0.0) {
+            if (installment.getAmount().signum() <= 0) {
                 throw new InvalidAmountException("Installment amount must be greater than zero");
             }
             //numero duplicado
@@ -326,11 +326,11 @@ public class MovementService {
                 throw new InvalidInstallmentException("Duplicate installment number");
             }
             //soma das parcelas
-            totalAmountInstallments += installment.getAmount();
+            totalAmountInstallments = totalAmountInstallments.add(installment.getAmount());
 
         }
         //valida soma das parcelas
-        if (totalAmountInstallments != obj.getAmount()) {
+        if (totalAmountInstallments.compareTo(obj.getAmount()) != 0) {
             throw new InvalidAmountException("The installment amounts don't match the movement amount");
         }
         for (int i = 0; i < obj.getInstallments().size(); i++) {
@@ -355,24 +355,18 @@ public class MovementService {
 
     private void calculateInstallmentAmounts(Movement obj) {
 
-        double installmentAmount =
-                Math.round(obj.getAmount() / obj.getInstallments().size() * 100.0) / 100.0;
+        int count = obj.getInstallments().size();
+        BigDecimal installmentAmount = obj.getAmount().divide(BigDecimal.valueOf(count), 2, RoundingMode.DOWN);
+        if (installmentAmount.signum() <= 0) {
+            throw new InvalidAmountException("Amount is too small for the number of installments");
+        }
+        int remainingCents = obj.getAmount().subtract(installmentAmount.multiply(BigDecimal.valueOf(count)))
+                .movePointRight(2).intValueExact();
+        for (int i = 0; i < count; i++) {
 
-        for (int i = 0; i < obj.getInstallments().size(); i++) {
-
-            Installment installment = obj.getInstallments().get(i);
-
-            if (i == obj.getInstallments().size() - 1) {
-
-                double previousAmount = installmentAmount * i;
-                double lastAmount = Math.round((obj.getAmount() - previousAmount) * 100.0) / 100.00;
-
-                installment.setAmount(lastAmount);
-
-            } else {
-
-                installment.setAmount(installmentAmount);
-            }
+            BigDecimal amount = i >= count - remainingCents
+                    ? installmentAmount.add(new BigDecimal("0.01")) : installmentAmount;
+            obj.getInstallments().get(i).setAmount(amount);
         }
     }
 

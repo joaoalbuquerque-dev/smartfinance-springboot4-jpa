@@ -6,6 +6,7 @@ import com.smartfinance.entities.enums.TransactionType;
 import jakarta.persistence.*;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
 
@@ -17,7 +18,8 @@ public class Movement implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String description;
-    private Double amount;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal amount;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss'Z'", timezone = "GMT")
     private Instant transactionDate;
@@ -38,7 +40,7 @@ public class Movement implements Serializable {
     public Movement() {
     }
 
-    public Movement(Long id, String description, Double amount, Instant transactionDate, TransactionType transactionType, Account account) {
+    public Movement(Long id, String description, BigDecimal amount, Instant transactionDate, TransactionType transactionType, Account account) {
         this.id = id;
         this.description = description;
         this.amount = amount;
@@ -63,11 +65,11 @@ public class Movement implements Serializable {
         this.description = description;
     }
 
-    public Double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 
-    public void setAmount(Double amount) {
+    public void setAmount(BigDecimal amount) {
         this.amount = amount;
     }
 
