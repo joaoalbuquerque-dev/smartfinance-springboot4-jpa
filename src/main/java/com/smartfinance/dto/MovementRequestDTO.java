@@ -2,7 +2,6 @@ package com.smartfinance.dto;
 
 import com.smartfinance.entities.enums.TransactionType;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Digits;
@@ -29,9 +28,9 @@ public record MovementRequestDTO(
         @Positive(message = "Account ID must be greater than zero")
         Long accountId,
 
-        @NotEmpty(message = "Movement must have at least one category")
-        List<@NotNull(message = "Movement category is required")
-                @Valid MovementCategoryRequestDTO> categories,
+        @NotNull(message = "Category ID is required")
+        @Positive(message = "Category ID must be greater than zero")
+        Long categoryId,
 
         @NotNull(message = "Installments list is required")
         List<@NotNull(message = "Installment is required")

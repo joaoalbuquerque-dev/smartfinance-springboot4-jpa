@@ -16,23 +16,13 @@ INSERT INTO tb_category (id, name) VALUES
 (3, 'Financeiro');
 
 INSERT INTO tb_movement
-(id, description, amount, transaction_date, transaction_type, account_id)
+(id, description, amount, transaction_date, transaction_type, account_id, category_id)
 VALUES
-(1, 'Supermercado', 800.00, CURRENT_TIMESTAMP, 'EXPENSE', 1),
-(2, 'Farmácia', 100.00, CURRENT_TIMESTAMP, 'EXPENSE', 3),
-(3, 'Restaurante', 300.00, CURRENT_TIMESTAMP, 'EXPENSE', 1),
-(4, 'Médico', 400.00, CURRENT_TIMESTAMP, 'EXPENSE', 3),
-(5, 'Pagamento', 1000.00, CURRENT_TIMESTAMP, 'INCOME', 4);
-
-INSERT INTO tb_movement_category (movement_id, category_id, amount)
-VALUES
-(1, 1, 500.00),
-(1, 2, 300.00),
-(2, 2, 70.00),
-(2, 1, 30.00),
-(3, 1, 300.00),
-(4, 2, 400.00),
-(5, 3, 1000.00);
+(1, 'Supermercado', 800.00, CURRENT_TIMESTAMP, 'EXPENSE', 1, 1),
+(2, 'Farmácia', 100.00, CURRENT_TIMESTAMP, 'EXPENSE', 3, 2),
+(3, 'Restaurante', 300.00, CURRENT_TIMESTAMP, 'EXPENSE', 1, 1),
+(4, 'Médico', 400.00, CURRENT_TIMESTAMP, 'EXPENSE', 3, 2),
+(5, 'Pagamento', 1000.00, CURRENT_TIMESTAMP, 'INCOME', 4, 3);
 
 INSERT INTO tb_installment
 (id, number, amount, due_date, status, movement_id)

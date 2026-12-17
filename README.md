@@ -71,9 +71,8 @@ Os valores monetários usam `BigDecimal` e colunas decimais com precisão 19 e e
 
 ### 🗂️ Categorias
 - Cadastro e gerenciamento de categorias financeiras.
-- Associação de categorias às movimentações.
-- Distribuição do valor de uma movimentação entre diferentes categorias.
-- Validação para garantir que a soma dos valores das categorias corresponda ao valor total da movimentação.
+- Categorias globais compartilhadas por todos os usuários e administradas pelo perfil administrador.
+- Associação de uma categoria a cada movimentação.
 
 ### 📅 Parcelamentos
 - Criação de movimentações parceladas.
@@ -143,8 +142,13 @@ Na atualização (`PUT`), envie `bank` e `accountType`. O saldo não é alterado
 |---|---|---|
 | GET | `/categories` | Lista todas as categorias |
 | GET | `/categories/{id}` | Busca uma categoria por ID |
-| POST | `/categories` | Cadastra uma categoria |
-| DELETE | `/categories/{id}` | Exclui uma categoria |
+| POST | `/categories` | Cadastra uma categoria (administrador) |
+| PUT | `/categories/{id}` | Atualiza uma categoria (administrador) |
+| DELETE | `/categories/{id}` | Exclui uma categoria sem movimentações vinculadas (administrador) |
+
+As movimentações recebem `categoryId` no lugar da antiga lista `categories`. As respostas incluem `categoryId` e `categoryName`; clientes existentes precisam ser adaptados.
+
+**Banco de dados existente:** esta mudança não migra os dados automaticamente. Antes de executar a nova versão com um banco persistente, faça backup e defina o mapeamento das categorias pessoais para categorias globais e a categoria de cada movimentação que tenha mais de uma. Migre esses vínculos para `tb_movement.category_id` e valide o histórico antes de remover a tabela antiga. Não recrie o banco para preservar dados existentes.
 
 ### Movimentações — `/movements`
 

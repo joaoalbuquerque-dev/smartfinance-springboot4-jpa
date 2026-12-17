@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface MovementRepository extends JpaRepository<Movement, Long> {
 
+    boolean existsByCategoryId(Long categoryId);
+
     List<Movement> findByAccount_User_Id(Long userId);
 
     Optional<Movement> findByIdAndAccount_User_Id(Long id, Long userId);

@@ -31,8 +31,9 @@ public class Movement implements Serializable {
     @JoinColumn(name = "account_id")
     private Account account;
 
-    @OneToMany(mappedBy = "id.movement", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<MovementCategory> movementCategories = new HashSet<>();
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "category_id", nullable = false)
+    private Category category;
 
     @OneToMany(mappedBy = "movement", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Installment> installments = new ArrayList<>();
@@ -97,12 +98,12 @@ public class Movement implements Serializable {
         this.account = account;
     }
 
-    public Set<MovementCategory> getMovementCategories() {
-        return movementCategories;
+    public Category getCategory() {
+        return category;
     }
 
-    public void setMovementCategories(Set<MovementCategory> movementCategories) {
-        this.movementCategories = movementCategories;
+    public void setCategory(Category category) {
+        this.category = category;
     }
 
     public List<Installment> getInstallments() {

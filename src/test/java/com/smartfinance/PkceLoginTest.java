@@ -89,6 +89,10 @@ class PkceLoginTest {
         assertEquals("[]", movements.body());
 
         String bearer = accessToken.group(1);
+        assertEquals(200, get("/categories", bearer).statusCode());
+        assertEquals(403, authorizedRequest("POST", "/categories", bearer, "{\"name\":\"New\"}").statusCode());
+        assertEquals(403, authorizedRequest("PUT", "/categories/1", bearer, "{\"name\":\"New\"}").statusCode());
+        assertEquals(403, authorizedRequest("DELETE", "/categories/1", bearer, "").statusCode());
         assertEquals(400, authorizedRequest("PUT", "/users/me", bearer,
                 "{\"name\":\"PKCE test\",\"password\":\"bypass-password\"}").statusCode());
         assertEquals(400, authorizedRequest("PUT", "/users/me/password", bearer,
@@ -114,37 +118,44 @@ class PkceLoginTest {
         assertDecimal("100.00", get("/accounts/" + id, bearer).body(), "balance");
         String movementBody = "{\"description\":\"Test\",\"amount\":25,\"transactionDate\":\"2026-01-10T12:00:00Z\","
                 + "\"transactionType\":\"EXPENSE\",\"accountId\":" + id
-                + ",\"categories\":[{\"categoryId\":1,\"amount\":25}],\"installments\":[]}";
+                + ",\"categoryId\":1,\"installments\":[]}";
         HttpResponse<String> created = authorizedRequest("POST", "/movements", bearer, movementBody);
         assertEquals(201, created.statusCode(), created.body());
+        assertEquals("1", fieldNumber(created.body(), "categoryId"));
+        assertEquals(404, authorizedRequest("POST", "/movements", bearer,
+                movementBody.replace("\"categoryId\":1", "\"categoryId\":999999")).statusCode());
+        assertEquals(422, authorizedRequest("POST", "/movements", bearer,
+                movementBody.replace(",\"categoryId\":1", "")).statusCode());
         Matcher movementId = Pattern.compile("\"id\"\\s*:\\s*(\\d+)").matcher(created.body());
         assertTrue(movementId.find());
         assertTrue(get("/accounts/" + id, bearer).body().matches("(?s).*\"balance\"\\s*:\\s*75\\.0.*"));
-        String updatedBody = movementBody.replace("\"amount\":25", "\"amount\":30");
-        assertEquals(200, authorizedRequest("PUT", "/movements/" + movementId.group(1), bearer, updatedBody).statusCode());
+        String updatedBody = movementBody.replace("\"amount\":25", "\"amount\":30")
+                .replace("\"categoryId\":1", "\"categoryId\":2");
+        HttpResponse<String> updated = authorizedRequest("PUT", "/movements/" + movementId.group(1), bearer, updatedBody);
+        assertEquals(200, updated.statusCode());
+        assertEquals("2", fieldNumber(updated.body(), "categoryId"));
         assertTrue(get("/accounts/" + id, bearer).body().matches("(?s).*\"balance\"\\s*:\\s*70\\.0.*"));
         assertEquals(204, authorizedRequest("DELETE", "/movements/" + movementId.group(1), bearer, "").statusCode());
         assertTrue(get("/accounts/" + id, bearer).body().matches("(?s).*\"balance\"\\s*:\\s*100\\.0.*"));
 
         String installmentBody = "{\"description\":\"Installments\",\"amount\":50,\"transactionDate\":\"2026-01-10T12:00:00Z\","
                 + "\"transactionType\":\"EXPENSE\",\"accountId\":" + id
-                + ",\"categories\":[{\"categoryId\":1,\"amount\":30},{\"categoryId\":2,\"amount\":20}],"
+                + ",\"categoryId\":1,"
                 + "\"installments\":[{\"number\":1,\"dueDate\":\"2026-01-31\"},{\"number\":2,\"dueDate\":\"2026-02-28\"}]}";
         HttpResponse<String> installmentMovement = authorizedRequest("POST", "/movements", bearer, installmentBody);
         assertEquals(201, installmentMovement.statusCode(), installmentMovement.body());
         assertTrue(installmentMovement.body().contains("2026-02-28"));
         assertTrue(get("/accounts/" + id, bearer).body().matches("(?s).*\"balance\"\\s*:\\s*100\\.0.*"));
 
-        // Decimal amounts must remain exact across categories and balance reversals.
+        // Decimal amounts must remain exact across balance reversals.
         String decimalMovement = "{\"description\":\"Cents\",\"amount\":0.30,\"transactionDate\":\"2026-01-10T12:00:00Z\","
                 + "\"transactionType\":\"EXPENSE\",\"accountId\":" + id
-                + ",\"categories\":[{\"categoryId\":1,\"amount\":0.10},{\"categoryId\":2,\"amount\":0.20}],\"installments\":[]}";
+                + ",\"categoryId\":1,\"installments\":[]}";
         HttpResponse<String> decimalCreated = authorizedRequest("POST", "/movements", bearer, decimalMovement);
         assertEquals(201, decimalCreated.statusCode(), decimalCreated.body());
         String decimalId = fieldNumber(decimalCreated.body(), "id");
         assertDecimal("99.70", get("/accounts/" + id, bearer).body(), "balance");
-        String decimalUpdate = decimalMovement.replace("\"amount\":0.30", "\"amount\":0.35")
-                .replace("\"amount\":0.10", "\"amount\":0.15");
+        String decimalUpdate = decimalMovement.replace("\"amount\":0.30", "\"amount\":0.35");
         HttpResponse<String> decimalUpdated = authorizedRequest("PUT", "/movements/" + decimalId, bearer, decimalUpdate);
         assertEquals(200, decimalUpdated.statusCode(), decimalUpdated.body());
         assertDecimal("99.65", get("/accounts/" + id, bearer).body(), "balance");
@@ -153,14 +164,12 @@ class PkceLoginTest {
 
         String invalidScale = decimalMovement.replace("\"amount\":0.30", "\"amount\":0.301");
         assertEquals(422, authorizedRequest("POST", "/movements", bearer, invalidScale).statusCode());
-        String invalidCategoryScale = decimalMovement.replace("\"amount\":0.10", "\"amount\":0.101");
-        assertEquals(422, authorizedRequest("POST", "/movements", bearer, invalidCategoryScale).statusCode());
         assertEquals(422, authorizedRequest("POST", "/accounts", bearer,
                 "{\"bank\":\"Invalid\",\"balance\":1.001,\"accountType\":\"CHECKING\"}").statusCode());
 
         String smallInstallments = "{\"description\":\"Remainder\",\"amount\":0.05,\"transactionDate\":\"2026-01-10T12:00:00Z\","
                 + "\"transactionType\":\"EXPENSE\",\"accountId\":" + id
-                + ",\"categories\":[{\"categoryId\":1,\"amount\":0.05}],"
+                + ",\"categoryId\":1,"
                 + "\"installments\":[{\"number\":1,\"dueDate\":\"2026-01-31\"},{\"number\":2,\"dueDate\":\"2026-02-28\"},{\"number\":3,\"dueDate\":\"2026-03-31\"}]}";
         HttpResponse<String> smallCreated = authorizedRequest("POST", "/movements", bearer, smallInstallments);
         assertEquals(201, smallCreated.statusCode(), smallCreated.body());

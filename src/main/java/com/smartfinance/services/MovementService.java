@@ -1,7 +1,6 @@
 package com.smartfinance.services;
 
 import com.smartfinance.dto.InstallmentRequestDTO;
-import com.smartfinance.dto.MovementCategoryRequestDTO;
 import com.smartfinance.dto.MovementRequestDTO;
 import com.smartfinance.dto.MovementResponseDTO;
 import com.smartfinance.entities.*;
@@ -9,7 +8,6 @@ import com.smartfinance.entities.enums.InstallmentStatus;
 import com.smartfinance.entities.enums.TransactionType;
 import com.smartfinance.repositories.AccountRepository;
 import com.smartfinance.repositories.CategoryRepository;
-import com.smartfinance.repositories.MovementCategoryRepository;
 import com.smartfinance.repositories.MovementRepository;
 import com.smartfinance.services.exceptions.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,8 +24,6 @@ public class MovementService {
 
     @Autowired
     private MovementRepository repository;
-    @Autowired
-    private MovementCategoryRepository movementCategoryRepository;
     @Autowired
     private AccountRepository accountRepository;
     @Autowired
@@ -53,7 +49,6 @@ public class MovementService {
     @Transactional
     public MovementResponseDTO insert(MovementRequestDTO dto) {
         Movement obj = fromRequest(dto);
-        validateAmountCategories(obj);
         Account account = obj.getAccount();
 
         if (!obj.getInstallments().isEmpty()) {
@@ -74,10 +69,6 @@ public class MovementService {
         repository.save(obj);
         accountRepository.save(account);
 
-        for(MovementCategory mc : obj.getMovementCategories()) {
-            mc.setMovement(obj);
-            movementCategoryRepository.save(mc);
-         }
         return new MovementResponseDTO(obj);
     }
 
@@ -104,7 +95,6 @@ public class MovementService {
         Movement entity = findEntityById(id);
 
         validateAccountUnchanged(entity, obj);
-        validateAmountCategories(obj);
 
         if (entity.getInstallments().stream()
                 .anyMatch(installment -> installment.getStatus() == InstallmentStatus.PAID)) {
@@ -126,7 +116,6 @@ public class MovementService {
 
         updateData(entity, obj);
         synchronizeInstallments(entity, obj);
-        synchronizeCategories(entity, obj);
 
         if (!isInstallmentMovement) {
             applyBalance(entity.getAccount(),
@@ -151,7 +140,7 @@ public class MovementService {
         Movement movement = new Movement(null, dto.description(), dto.amount(),
                 dto.transactionDate(), dto.transactionType(), account);
 
-        addCategories(movement, dto.categories());
+        movement.setCategory(findCategoryById(dto.categoryId()));
         addInstallments(movement, dto.installments());
 
         return movement;
@@ -164,26 +153,8 @@ public class MovementService {
     }
 
     private Category findCategoryById(Long categoryId) {
-        User user = userService.authenticated();
-
-        return categoryRepository.findAvailableById(categoryId, user.getId())
+        return categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new ResourceNotFoundExcepetion(categoryId));
-    }
-
-    private void addCategories(Movement movement, List<MovementCategoryRequestDTO> categories) {
-        if (categories == null) {
-            return;
-        }
-        Set<Long> categoryIds = new HashSet<>();
-
-        for (MovementCategoryRequestDTO categoryRequest : categories) {
-            if (!categoryIds.add(categoryRequest.categoryId())) {
-                throw new InvalidMovementCategoryException(
-                        "Category cannot be duplicated");
-            }
-            Category category = findCategoryById(categoryRequest.categoryId());
-            movement.getMovementCategories().add(new MovementCategory(movement, category, categoryRequest.amount()));
-        }
     }
 
     private void addInstallments(Movement movement, List<InstallmentRequestDTO> installments) {
@@ -202,6 +173,7 @@ public class MovementService {
         entity.setTransactionDate(obj.getTransactionDate());
         entity.setTransactionType(obj.getTransactionType());
         entity.setAmount(obj.getAmount());
+        entity.setCategory(obj.getCategory());
     }
 
     private void validateAccountUnchanged(Movement entity, Movement obj) {
@@ -249,39 +221,6 @@ public class MovementService {
         }
     }
 
-    private void synchronizeCategories(Movement entity, Movement obj) {
-        Map<Long, MovementCategory> currentCategories = new HashMap<>();
-
-        for (MovementCategory current : entity.getMovementCategories()) {
-            currentCategories.put(current.getCategory().getId(), current);
-        }
-
-        for (MovementCategory requested : obj.getMovementCategories()) {
-            Long categoryId = requested.getCategory().getId();
-
-            Category category = requested.getCategory();
-
-            MovementCategory current = currentCategories.remove(categoryId);
-
-            if (current != null) {
-                current.setAmount(requested.getAmount());
-            } else {
-                MovementCategory newMovementCategory =
-                        new MovementCategory(entity, category, requested.getAmount());
-
-                entity.getMovementCategories().add(newMovementCategory);
-                movementCategoryRepository.save(newMovementCategory);
-            }
-        }
-
-        List<MovementCategory> removedCategories = new ArrayList<>(currentCategories.values());
-
-        if (!removedCategories.isEmpty()) {
-            entity.getMovementCategories().removeAll(removedCategories);
-            movementCategoryRepository.deleteAll(removedCategories);
-        }
-    }
-
     private void reverseBalance(Account account, TransactionType transactionType, BigDecimal amount) {
         if (transactionType == TransactionType.EXPENSE) {
             account.setBalance(account.getBalance().add(amount));
@@ -297,17 +236,6 @@ public class MovementService {
             account.setBalance(account.getBalance().add(amount));
         }
     }
-
-    private void validateAmountCategories(Movement obj) {
-        BigDecimal totalCategories = BigDecimal.ZERO;
-
-        for (MovementCategory mc : obj.getMovementCategories()) {
-            totalCategories = totalCategories.add(mc.getAmount());
-        }
-        if (totalCategories.compareTo(obj.getAmount()) != 0) {
-            throw new InvalidAmountException("The amounts don't match.");
-        }
-     }
 
     private void validateInstallment(Movement obj) {
 
