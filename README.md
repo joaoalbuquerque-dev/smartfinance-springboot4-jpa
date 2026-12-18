@@ -47,6 +47,17 @@ O driver PostgreSQL está declarado no projeto, mas a configuração incluída �
 
 ### Iniciar a API
 
+O cliente confidencial usado pelo fluxo legado de senha exige credenciais próprias. Elas não possuem valor padrão no projeto: forneça-as pelo ambiente (ou, em produção, pelo seu gerenciador de segredos) antes de iniciar a API. Nunca versione essas variáveis ou um arquivo `.env`.
+
+No PowerShell, por exemplo:
+
+```powershell
+$env:CLIENT_ID = "um-identificador-do-cliente"
+$env:CLIENT_SECRET = "um-segredo-aleatorio-gerado-para-este-ambiente"
+```
+
+Em produção, configure `CLIENT_ID` e `CLIENT_SECRET` no provedor de execução. Se alguma delas estiver ausente ou vazia, a aplicação falha ao iniciar; o valor do segredo não é registrado em log.
+
 ```bash
 git clone https://github.com/joaoalbuquerque-dev/smartfinance-springboot4-jpa.git
 cd smartfinance-springboot4-jpa

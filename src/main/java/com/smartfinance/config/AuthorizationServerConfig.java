@@ -41,6 +41,7 @@ import org.springframework.security.web.authentication.LoginUrlAuthenticationEnt
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import jakarta.annotation.PostConstruct;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
@@ -66,6 +67,13 @@ public class AuthorizationServerConfig {
 
 	@Autowired
 	private PasswordEncoder passwordEncoder;
+
+	@PostConstruct
+	void validateConfidentialClientCredentials() {
+		if (clientId == null || clientId.isBlank() || clientSecret == null || clientSecret.isBlank()) {
+			throw new IllegalStateException("CLIENT_ID e CLIENT_SECRET devem ser configurados para iniciar o cliente confidencial.");
+		}
+	}
 
 	@Bean
 	@Order(2)
